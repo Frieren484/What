@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   БАЗОВАЯ ТИПОГРАФИКА И ДИЗАЙН-ТОКЕНЫ БИБЛИОТЕКИ БТМСХ
+   ============================================================================ */
+@layer base {
+  :root {
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --color-canvas: #f8faf9;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f0f4f1;
+    --color-ink: #111d29;
+    --color-ink-muted: #4a5b69;
+    --color-border: #dce3de;
+    --color-emerald: #14532d;
+    --color-emerald-hover: #0f3f22;
+    --color-navy: #162a3e;
+    --color-gold: #b45309;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ============================================================================
+   ВЕРСИЯ ДЛЯ СЛАБОВИДЯЩИХ (ГОСТ Р 52872-2019)
+   Реализована через data-атрибуты на корневом элементе <html>
+   ============================================================================ */
+
+/* Масштабирование шрифта */
+html[data-a11y-active='true'][data-a11y-size='normal'] {
+  font-size: 100%;
+}
+
+html[data-a11y-active='true'][data-a11y-size='large'] {
+  font-size: 120%;
+}
+
+html[data-a11y-active='true'][data-a11y-size='xlarge'] {
+  font-size: 138%;
+}
+
+/* Увеличенный межбуквенный интервал при необходимости */
+html[data-a11y-active='true'][data-a11y-spacing='wide'] body {
+  letter-spacing: 0.06em;
+  line-height: 1.75;
+}
+
+/* Скрытие декоративных изображений */
+html[data-a11y-active='true'][data-a11y-images='hidden'] img {
+  display: none !important;
+}
+
+/* Отключаем полупрозрачность, размытие и задержки переходов в режиме для слабовидящих */
+html[data-a11y-active='true'] header {
+  backdrop-filter: none !important;
+}
+
+html[data-a11y-active='true'] * {
+  transition: none !important;
+}
+
+/* Высококонтрастная черно-белая тема (Белый фон, черный текст) */
+html[data-a11y-active='true'][data-a11y-theme='bw'] body,
+html[data-a11y-active='true'][data-a11y-theme='bw'] main,
+html[data-a11y-active='true'][data-a11y-theme='bw'] header,
+html[data-a11y-active='true'][data-a11y-theme='bw'] footer,
+html[data-a11y-active='true'][data-a11y-theme='bw'] section,
+html[data-a11y-active='true'][data-a11y-theme='bw'] article,
+html[data-a11y-active='true'][data-a11y-theme='bw'] aside,
+html[data-a11y-active='true'][data-a11y-theme='bw'] dialog,
+html[data-a11y-active='true'][data-a11y-theme='bw'] .a11y-surface {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+  background-image: none !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='bw'] a,
+html[data-a11y-active='true'][data-a11y-theme='bw'] p,
+html[data-a11y-active='true'][data-a11y-theme='bw'] span,
+html[data-a11y-active='true'][data-a11y-theme='bw'] h1,
+html[data-a11y-active='true'][data-a11y-theme='bw'] h2,
+html[data-a11y-active='true'][data-a11y-theme='bw'] h3,
+html[data-a11y-active='true'][data-a11y-theme='bw'] h4,
+html[data-a11y-active='true'][data-a11y-theme='bw'] dt,
+html[data-a11y-active='true'][data-a11y-theme='bw'] dd,
+html[data-a11y-active='true'][data-a11y-theme='bw'] li,
+html[data-a11y-active='true'][data-a11y-theme='bw'] label,
+html[data-a11y-active='true'][data-a11y-theme='bw'] th,
+html[data-a11y-active='true'][data-a11y-theme='bw'] td,
+html[data-a11y-active='true'][data-a11y-theme='bw'] strong {
+  color: #000000 !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='bw'] button,
+html[data-a11y-active='true'][data-a11y-theme='bw'] input,
+html[data-a11y-active='true'][data-a11y-theme='bw'] select,
+html[data-a11y-active='true'][data-a11y-theme='bw'] textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[data-primary='true'],
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[aria-pressed='true'],
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[aria-current='page'] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[data-primary='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[aria-pressed='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='bw'] button[aria-current='page'] * {
+  color: #ffffff !important;
+}
+
+/* Высококонтрастная темная тема (Черный фон, белый текст) */
+html[data-a11y-active='true'][data-a11y-theme='wb'] body,
+html[data-a11y-active='true'][data-a11y-theme='wb'] main,
+html[data-a11y-active='true'][data-a11y-theme='wb'] header,
+html[data-a11y-active='true'][data-a11y-theme='wb'] footer,
+html[data-a11y-active='true'][data-a11y-theme='wb'] section,
+html[data-a11y-active='true'][data-a11y-theme='wb'] article,
+html[data-a11y-active='true'][data-a11y-theme='wb'] aside,
+html[data-a11y-active='true'][data-a11y-theme='wb'] dialog,
+html[data-a11y-active='true'][data-a11y-theme='wb'] .a11y-surface {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+  background-image: none !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='wb'] a,
+html[data-a11y-active='true'][data-a11y-theme='wb'] p,
+html[data-a11y-active='true'][data-a11y-theme='wb'] span,
+html[data-a11y-active='true'][data-a11y-theme='wb'] h1,
+html[data-a11y-active='true'][data-a11y-theme='wb'] h2,
+html[data-a11y-active='true'][data-a11y-theme='wb'] h3,
+html[data-a11y-active='true'][data-a11y-theme='wb'] h4,
+html[data-a11y-active='true'][data-a11y-theme='wb'] dt,
+html[data-a11y-active='true'][data-a11y-theme='wb'] dd,
+html[data-a11y-active='true'][data-a11y-theme='wb'] li,
+html[data-a11y-active='true'][data-a11y-theme='wb'] label,
+html[data-a11y-active='true'][data-a11y-theme='wb'] th,
+html[data-a11y-active='true'][data-a11y-theme='wb'] td,
+html[data-a11y-active='true'][data-a11y-theme='wb'] strong {
+  color: #ffffff !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='wb'] button,
+html[data-a11y-active='true'][data-a11y-theme='wb'] input,
+html[data-a11y-active='true'][data-a11y-theme='wb'] select,
+html[data-a11y-active='true'][data-a11y-theme='wb'] textarea {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[data-primary='true'],
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[aria-pressed='true'],
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[aria-current='page'] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[data-primary='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[aria-pressed='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='wb'] button[aria-current='page'] * {
+  color: #000000 !important;
+}
+
+/* Синяя тема по ГОСТ (Голубой фон #9DD1FF, темно-синий текст #063462) */
+html[data-a11y-active='true'][data-a11y-theme='blue'] body,
+html[data-a11y-active='true'][data-a11y-theme='blue'] main,
+html[data-a11y-active='true'][data-a11y-theme='blue'] header,
+html[data-a11y-active='true'][data-a11y-theme='blue'] footer,
+html[data-a11y-active='true'][data-a11y-theme='blue'] section,
+html[data-a11y-active='true'][data-a11y-theme='blue'] article,
+html[data-a11y-active='true'][data-a11y-theme='blue'] aside,
+html[data-a11y-active='true'][data-a11y-theme='blue'] dialog,
+html[data-a11y-active='true'][data-a11y-theme='blue'] .a11y-surface {
+  background-color: #9dd1ff !important;
+  color: #063462 !important;
+  border-color: #063462 !important;
+  background-image: none !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='blue'] a,
+html[data-a11y-active='true'][data-a11y-theme='blue'] p,
+html[data-a11y-active='true'][data-a11y-theme='blue'] span,
+html[data-a11y-active='true'][data-a11y-theme='blue'] h1,
+html[data-a11y-active='true'][data-a11y-theme='blue'] h2,
+html[data-a11y-active='true'][data-a11y-theme='blue'] h3,
+html[data-a11y-active='true'][data-a11y-theme='blue'] h4,
+html[data-a11y-active='true'][data-a11y-theme='blue'] dt,
+html[data-a11y-active='true'][data-a11y-theme='blue'] dd,
+html[data-a11y-active='true'][data-a11y-theme='blue'] li,
+html[data-a11y-active='true'][data-a11y-theme='blue'] label,
+html[data-a11y-active='true'][data-a11y-theme='blue'] th,
+html[data-a11y-active='true'][data-a11y-theme='blue'] td,
+html[data-a11y-active='true'][data-a11y-theme='blue'] strong {
+  color: #063462 !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='blue'] button,
+html[data-a11y-active='true'][data-a11y-theme='blue'] input,
+html[data-a11y-active='true'][data-a11y-theme='blue'] select,
+html[data-a11y-active='true'][data-a11y-theme='blue'] textarea {
+  background-color: #9dd1ff !important;
+  color: #063462 !important;
+  border: 2px solid #063462 !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[data-primary='true'],
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[aria-pressed='true'],
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[aria-current='page'] {
+  background-color: #063462 !important;
+  color: #9dd1ff !important;
+}
+
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[data-primary='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[aria-pressed='true'] *,
+html[data-a11y-active='true'][data-a11y-theme='blue'] button[aria-current='page'] * {
+  color: #9dd1ff !important;
+}
+
+/* Явный фокус для клавиатурной навигации */
+*:focus-visible {
+  outline: 2px solid #14532d;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
