@@ -27,6 +27,26 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'docx-download-headers',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const urlPath = (req.url || '').split('?')[0];
+            if (urlPath.toLowerCase().endsWith('.docx')) {
+              const fileName = path.basename(urlPath);
+              res.setHeader(
+                'Content-Type',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+              );
+              res.setHeader(
+                'Content-Disposition',
+                `attachment; filename="${fileName}"`
+              );
+            }
+            next();
+          });
+        },
+      },
     ],
     resolve: {
       alias: {

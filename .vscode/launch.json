@@ -2,20 +2,20 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Запустить портал БТМСХ (Microsoft Edge)",
+      "name": "Запустить сайт БТМСХ (Microsoft Edge)",
       "type": "msedge",
       "request": "launch",
       "url": "http://localhost:3000",
       "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "БТМСХ: Установить утилиты и запустить портал"
+      "preLaunchTask": "БТМСХ: Запустить сервер (для F5)"
     },
     {
-      "name": "Запустить портал БТМСХ (Google Chrome)",
+      "name": "Запустить сайт БТМСХ (Google Chrome)",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:3000",
       "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "БТМСХ: Установить утилиты и запустить портал"
+      "preLaunchTask": "БТМСХ: Запустить сервер (для F5)"
     }
   ]
 }

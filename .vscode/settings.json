@@ -2,6 +2,5 @@
   "files.encoding": "utf8",
   "files.eol": "\n",
   "typescript.tsdk": "node_modules/typescript/lib",
-  "task.allowAutomaticTasks": "on",
   "editor.tabSize": 2
 }

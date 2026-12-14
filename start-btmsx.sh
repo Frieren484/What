@@ -130,9 +130,10 @@ if [[ "$OPEN_VSCODE" == true ]]; then
   fi
 fi
 
-echo "==> Шаг 4/4: Запуск веб-портала на $APP_URL"
+echo "==> Шаг 4/4: Запуск веб-портала..."
 if port_is_open; then
-  echo "    Портал уже запущен на $APP_URL — открываем браузер."
+  echo "    Портал уже запущен."
+  echo "READY_ON_PORT_3000"
   open_url "$APP_URL"
   exit 0
 fi

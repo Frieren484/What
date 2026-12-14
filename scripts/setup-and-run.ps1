@@ -5,8 +5,10 @@
 )
 
 $ErrorActionPreference = 'Stop'
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try {
+  [Console]::InputEncoding = [System.Text.Encoding]::UTF8
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {}
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
@@ -20,21 +22,20 @@ $AppUrl = "http://localhost:$Port"
 Set-Location -LiteralPath $ProjectRoot
 
 function Write-Step([string]$Message) {
-  Write-Host "`n==> $Message" -ForegroundColor Green
+  Write-Host "==> $Message" -ForegroundColor Green
 }
 
 function Write-Info([string]$Message) {
   Write-Host "    $Message" -ForegroundColor Gray
 }
 
-function Write-Warn([string]$Message) {
-  Write-Host "    [!] $Message" -ForegroundColor Yellow
-}
-
 function Get-NodeMajorVersion([string]$NodeExe) {
   try {
-    $ver = (& $NodeExe -v 2>$null).Trim()
-    if ($ver -match '^v(\d+)\.') {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $ver = (& $NodeExe -v 2>$null)
+    $ErrorActionPreference = $prev
+    if ($ver -and ($ver.Trim() -match '^v(\d+)\.')) {
       return [int]$Matches[1]
     }
   } catch {
@@ -44,30 +45,38 @@ function Get-NodeMajorVersion([string]$NodeExe) {
 }
 
 function Resolve-NodeBinDir {
-  # 1. Проверяем локальную portable-копию Node.js в .tools\node
+  # 1. Локальный portable Node.js в .tools\node
   $localNodeExe = Join-Path $LocalNodeDir 'node.exe'
   if (Test-Path -LiteralPath $localNodeExe) {
-    $major = Get-NodeMajorVersion $localNodeExe
-    if ($major -ge $MinNodeMajor) {
-      Write-Info "Найден локальный Node.js v$major ($LocalNodeDir)"
+    if ((Get-NodeMajorVersion $localNodeExe) -ge $MinNodeMajor) {
       return $LocalNodeDir
     }
   }
 
-  # 2. Проверяем системный Node.js в PATH
+  # 2. Системный Node.js в PATH
   $globalNode = Get-Command node.exe -ErrorAction SilentlyContinue
   if ($globalNode) {
-    $major = Get-NodeMajorVersion $globalNode.Source
-    if ($major -ge $MinNodeMajor) {
-      Write-Info "Найден системный Node.js v$major ($($globalNode.Source))"
+    if ((Get-NodeMajorVersion $globalNode.Source) -ge $MinNodeMajor) {
       return (Split-Path -Parent $globalNode.Source)
-    } else {
-      Write-Warn "Найден устаревший системный Node.js (v$major). Для Vite требуется Node.js $MinNodeMajor+."
     }
   }
 
-  # 3. Автоматическая загрузка портативного Node.js LTS без прав администратора
-  Write-Step "Скачивание портативного Node.js v$NodeVersion LTS (права администратора не требуются)..."
+  # 3. Стандартные папки установки Node.js на Windows (если PATH не обновлён)
+  $stdPaths = @(
+    (Join-Path $env:ProgramFiles 'nodejs'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\nodejs')
+  )
+  foreach ($dir in $stdPaths) {
+    $exe = Join-Path $dir 'node.exe'
+    if ($dir -and (Test-Path -LiteralPath $exe)) {
+      if ((Get-NodeMajorVersion $exe) -ge $MinNodeMajor) {
+        return $dir
+      }
+    }
+  }
+
+  # 4. Автоматическая загрузка портативного Node.js LTS без прав администратора
+  Write-Step "Скачивание портативного Node.js v$NodeVersion LTS..."
   New-Item -ItemType Directory -Force -Path $ToolsDir | Out-Null
 
   $arch = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
@@ -78,21 +87,13 @@ function Resolve-NodeBinDir {
 
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Write-Info "Загрузка: $downloadUrl"
     Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath -UseBasicParsing
 
-    if (Test-Path -LiteralPath $extractTemp) {
-      Remove-Item -LiteralPath $extractTemp -Recurse -Force
-    }
-    if (Test-Path -LiteralPath $LocalNodeDir) {
-      Remove-Item -LiteralPath $LocalNodeDir -Recurse -Force
-    }
+    if (Test-Path -LiteralPath $extractTemp) { Remove-Item -LiteralPath $extractTemp -Recurse -Force }
+    if (Test-Path -LiteralPath $LocalNodeDir) { Remove-Item -LiteralPath $LocalNodeDir -Recurse -Force }
 
-    Write-Info 'Распаковка архива Node.js...'
     Expand-Archive -LiteralPath $zipPath -DestinationPath $extractTemp -Force
-
-    $extractedFolder = Join-Path $extractTemp "node-v$NodeVersion-win-$arch"
-    Move-Item -LiteralPath $extractedFolder -Destination $LocalNodeDir -Force
+    Move-Item -LiteralPath (Join-Path $extractTemp "node-v$NodeVersion-win-$arch") -Destination $LocalNodeDir -Force
 
     Remove-Item -LiteralPath $extractTemp -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
@@ -100,10 +101,9 @@ function Resolve-NodeBinDir {
     if (-not (Test-Path -LiteralPath $localNodeExe)) {
       throw 'Не удалось найти node.exe после распаковки.'
     }
-    Write-Info "Node.js v$NodeVersion успешно установлен в $LocalNodeDir"
     return $LocalNodeDir
   } catch {
-    throw "Не удалось скачать Node.js v$NodeVersion. Проверьте подключение к интернету. Детали: $($_.Exception.Message)"
+    throw "Не удалось скачать Node.js v$NodeVersion. Проверьте интернет. Детали: $($_.Exception.Message)"
   }
 }
 
@@ -111,64 +111,14 @@ function Find-VSCodeCommand {
   $cmd = Get-Command code.cmd -ErrorAction SilentlyContinue
   if ($cmd) { return $cmd.Source }
 
-  $cmdAlt = Get-Command code -ErrorAction SilentlyContinue
-  if ($cmdAlt) { return $cmdAlt.Source }
-
   $candidates = @(
     (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd'),
     (Join-Path $env:ProgramFiles 'Microsoft VS Code\bin\code.cmd'),
     (Join-Path ${env:ProgramFiles(x86)} 'Microsoft VS Code\bin\code.cmd')
   )
-  foreach ($path in $candidates) {
-    if ($path -and (Test-Path -LiteralPath $path)) {
-      return $path
-    }
+  foreach ($p in $candidates) {
+    if ($p -and (Test-Path -LiteralPath $p)) { return $p }
   }
-  return $null
-}
-
-function Ensure-VSCodeInstalled {
-  $codeCmd = Find-VSCodeCommand
-  if ($codeCmd) {
-    Write-Info "Найден Visual Studio Code: $codeCmd"
-    return $codeCmd
-  }
-
-  Write-Step 'Visual Studio Code не найден. Выполняется автоматическая установка (User Setup, без прав администратора)...'
-
-  # Попытка №1: winget (встроен в Windows 10/11)
-  $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-  if ($winget) {
-    Write-Info 'Установка VS Code через winget...'
-    & $winget.Source install -e --id Microsoft.VisualStudioCode --scope user --silent --accept-package-agreements --accept-source-agreements
-    $codeCmd = Find-VSCodeCommand
-    if ($codeCmd) {
-      Write-Info 'Visual Studio Code успешно установлен через winget.'
-      return $codeCmd
-    }
-  }
-
-  # Попытка №2: прямой загрузчик VS Code User Installer
-  try {
-    New-Item -ItemType Directory -Force -Path $ToolsDir | Out-Null
-    $installerPath = Join-Path $ToolsDir 'VSCodeUserSetup-x64.exe'
-    $vsUrl = 'https://code.visualstudio.com/sha/download?build=stable&os=win32-x64-user'
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Write-Info "Скачивание установщика VS Code: $vsUrl"
-    Invoke-WebRequest -Uri $vsUrl -OutFile $installerPath -UseBasicParsing
-    Write-Info 'Тихая установка Visual Studio Code (может занять 30–60 секунд)...'
-    Start-Process -FilePath $installerPath -ArgumentList '/VERYSILENT /NORESTART /MERGETASKS=!runcode,addcontextmenufiles,addcontextmenufolders,addtopath' -Wait
-    Remove-Item -LiteralPath $installerPath -Force -ErrorAction SilentlyContinue
-
-    $codeCmd = Find-VSCodeCommand
-    if ($codeCmd) {
-      Write-Info 'Visual Studio Code успешно установлен.'
-      return $codeCmd
-    }
-  } catch {
-    Write-Warn "Автоустановка VS Code не удалась ($($_.Exception.Message)). Проект всё равно будет запущен в браузере."
-  }
-
   return $null
 }
 
@@ -176,7 +126,7 @@ function Test-PortListening([int]$CheckPort) {
   try {
     $client = New-Object System.Net.Sockets.TcpClient
     $async = $client.BeginConnect('127.0.0.1', $CheckPort, $null, $null)
-    $connected = $async.AsyncWaitHandle.WaitOne(250, $false)
+    $connected = $async.AsyncWaitHandle.WaitOne(200, $false)
     if ($connected -and $client.Connected) {
       $client.EndConnect($async)
       $client.Close()
@@ -191,32 +141,13 @@ function Test-PortListening([int]$CheckPort) {
 
 function Start-BrowserWhenReady([string]$Url, [int]$CheckPort) {
   if ($NoBrowser) { return }
-  Start-Job -ScriptBlock {
-    param($TargetUrl, $TargetPort)
-    for ($i = 0; $i -lt 60; $i++) {
-      try {
-        $client = New-Object System.Net.Sockets.TcpClient
-        $async = $client.BeginConnect('127.0.0.1', $TargetPort, $null, $null)
-        $connected = $async.AsyncWaitHandle.WaitOne(250, $false)
-        if ($connected -and $client.Connected) {
-          $client.EndConnect($async)
-          $client.Close()
-          Start-Process $TargetUrl
-          break
-        }
-        $client.Close()
-      } catch {}
-      Start-Sleep -Milliseconds 500
-    }
-  } -ArgumentList $Url, $CheckPort | Out-Null
+  $script = "for (`$i = 0; `$i -lt 80; `$i++) { try { `$c = New-Object System.Net.Sockets.TcpClient; `$a = `$c.BeginConnect('127.0.0.1', $CheckPort, `$null, `$null); if (`$a.AsyncWaitHandle.WaitOne(200, `$false) -and `$c.Connected) { `$c.EndConnect(`$a); `$c.Close(); Start-Process '$Url'; break }; `$c.Close() } catch {}; Start-Sleep -Milliseconds 300 }"
+  Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoLogo', '-NoProfile', '-WindowStyle', 'Hidden', '-Command', $script) -WindowStyle Hidden | Out-Null
 }
 
-Write-Host '================================================================' -ForegroundColor DarkGreen
-Write-Host '  Библиотека ГАПОУ СО «БТМСХ» — Автонастройка и запуск проекта' -ForegroundColor White
-Write-Host '================================================================' -ForegroundColor DarkGreen
+Write-Step 'Подготовка и запуск портала БТМСХ...'
 
-# 1. Проверка / скачивание Node.js
-Write-Step 'Шаг 1/4: Проверка среды Node.js и npm'
+# 1. Node.js
 $nodeBinDir = Resolve-NodeBinDir
 $env:PATH = "$nodeBinDir;$env:PATH"
 
@@ -226,48 +157,39 @@ if (-not (Test-Path -LiteralPath $npmCmd)) {
   if ($npmFound) { $npmCmd = $npmFound.Source } else { $npmCmd = 'npm' }
 }
 
-# 2. Установка зависимостей npm
-Write-Step 'Шаг 2/4: Проверка библиотек проекта (node_modules)'
+# 2. Зависимости npm (только если ещё не установлены)
 $viteBin = Join-Path $ProjectRoot 'node_modules\.bin\vite.cmd'
 if (-not (Test-Path -LiteralPath $viteBin)) {
-  Write-Info 'Устанавливаются зависимости (npm install)... При первом запуске это займёт 20–60 секунд.'
+  Write-Step 'Установка библиотек проекта (npm install)...'
+  $ErrorActionPreference = 'Continue'
   & $npmCmd install --no-audit --no-fund
-  if ($LASTEXITCODE -ne 0) {
-    throw 'Ошибка при установке пакетов npm install.'
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = 'Stop'
+  if ($code -ne 0) {
+    throw "Ошибка npm install (код $code)."
   }
-  Write-Info 'Все пакеты успешно установлены.'
-} else {
-  Write-Info 'Зависимости уже установлены — шаг пропущен.'
 }
 
-# 3. Открытие проекта в Visual Studio Code (если запущено не изнутри VS Code)
+# 3. Открыть проект в VS Code (только при запуске через start-btmsx.bat)
 if ($OpenVSCode -and -not $FromVSCode) {
-  Write-Step 'Шаг 3/4: Проверка и запуск Visual Studio Code'
-  $codeCmd = Ensure-VSCodeInstalled
+  $codeCmd = Find-VSCodeCommand
   if ($codeCmd) {
-    Write-Info 'Открываем проект в Visual Studio Code...'
     Start-Process -FilePath $codeCmd -ArgumentList "`"$ProjectRoot`"" -WindowStyle Normal
-  } else {
-    Write-Warn 'VS Code не обнаружен. Скачать вручную: https://code.visualstudio.com/'
   }
-} else {
-  Write-Step 'Шаг 3/4: Запуск выполняется внутри Visual Studio Code'
 }
 
-# 4. Запуск локального сервера разработки и открытие браузера
-Write-Step "Шаг 4/4: Запуск веб-портала на $AppUrl"
+# 4. Если сервер уже работает на порту 3000 — сразу открываем
 if (Test-PortListening $Port) {
-  Write-Info "Портал уже запущен на $AppUrl — открываем в браузере."
+  Write-Info 'Сервер уже запущен.'
+  Write-Host 'READY_ON_PORT_3000'
   if (-not $NoBrowser) {
     Start-Process $AppUrl
   }
   exit 0
 }
 
-Write-Info "Локальный сервер запускается... Браузер откроется автоматически на $AppUrl"
-Write-Info 'Вход в панель CMS библиотекаря: логин admin / пароль btmsx2026'
-Write-Info 'Чтобы остановить сервер, нажмите Ctrl+C в этом окне.'
-
+# 5. Запуск Vite (ErrorActionPreference=Continue, чтобы предупреждения stderr не прерывали запуск)
 Start-BrowserWhenReady -Url $AppUrl -CheckPort $Port
+$ErrorActionPreference = 'Continue'
 & $npmCmd run dev
 exit $LASTEXITCODE
